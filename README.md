@@ -4,6 +4,10 @@
 
 > A collection of Claude Code skills for clinical research data exploratory analysis (EDA), producing self-contained interactive HTML reports.
 
+![Clinical EDA Report Preview](docs/screenshots/01-summary-and-report.png)
+
+*GLP-1 vs Placebo post-MI RCT 합성 데이터(1,000 × 31)에 적용한 예시. 좌측: Claude가 출력한 데이터 품질 요약 — 결측 35%(ldl_3yr), 이상치(age min=−3 / bmi max=285 / hba1c=75 / ldl=9999), sex 7-level 인코딩 불일치, 12개 site별 enroll_date 포맷 혼재, ID 자동 마스킹. 우측: 생성된 단일 HTML 리포트의 결측 패턴 패널.*
+
 ---
 
 ## 📦 포함된 Skill
