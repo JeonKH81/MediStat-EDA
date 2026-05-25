@@ -129,7 +129,79 @@ def b64_img(b64: str, alt: str = "") -> str:
 
 
 # ---------- Type inference ----------
-def classify_columns(df: pd.DataFrame, id_cols: list[str]) -> dict:
+# Common medical variable names that are *categorical* even when stored as numeric.
+# Covers binary (HTN/DM 0/1) and multi-level ordinal/nominal (NYHA 1-4, site codes).
+_CATEGORICAL_NAME_PATTERN = re.compile(
+    r"(?i)(?:^|_)("
+    # binary comorbidities
+    r"htn|hypertens|"
+    r"dm|diabet|t1dm|t2dm|"
+    r"dyslip|hyperlip|"
+    r"ckd|esrd|"
+    r"chf|hf|heart_failure|"
+    r"cad|ihd|"
+    r"mi|stemi|nstemi|"
+    r"stroke|tia|cva|"
+    r"af|afib|"
+    r"pad|pvd|"
+    r"copd|asthma|"
+    r"cancer|malign|"
+    r"hcv|hbv|hiv|tb|"
+    r"smok|"
+    r"male|female|sex|"
+    r"alive|dead|death|mortality|"
+    r"event|outcome|"
+    r"yes|no|yn|"
+    r"present|absent|"
+    # site / center / institution (multi-level nominal)
+    r"site|center|centre|hospital|institution|clinic|"
+    # clinical class scales (multi-level ordinal)
+    r"nyha|killip|ccs|ecog|kps|asa|"
+    r"child|childpugh|child_pugh|"
+    r"grade|stage|class|severity|"
+    r"type|category|group|arm|treatment|cohort"
+    r")(?:_|$)"
+)
+
+def _looks_like_integer_codes(s: pd.Series, max_levels: int = 15) -> bool:
+    """True if numeric column appears to be integer category codes (e.g., NYHA 1-4)."""
+    x = s.dropna()
+    if len(x) == 0:
+        return False
+    if x.nunique() > max_levels:
+        return False
+    # All values are integers (no fractional part)
+    try:
+        return bool(np.all(np.floor(x) == x))
+    except Exception:
+        return False
+
+
+def classify_columns(
+    df: pd.DataFrame,
+    id_cols: list[str],
+    force_categorical: Optional[set] = None,
+    force_numeric: Optional[set] = None,
+) -> dict:
+    """
+    Classify each column as numeric / categorical / datetime / text / allmissing.
+
+    Heuristics (in order):
+      0. User forced: --force-categorical / --force-numeric overrides everything
+      1. All missing -> allmissing
+      2. Object column parseable as datetime (>=70%) -> datetime
+      3. Numeric with <= 2 unique values -> categorical (binary, e.g. HTN/DM 0/1)
+      4. Numeric with <= 10 unique integer values -> categorical (ordinal/nominal codes,
+         e.g. NYHA 1-4, Killip 1-4, site 1-12, mi_type 1/2 etc.)
+      5. Numeric variable name matches common medical binary pattern -> categorical
+         (covers cases where the column has only 0s or only 1s in the sample)
+      6. Otherwise numeric -> numeric (continuous)
+      7. Datetime dtype -> datetime
+      8. Object column: low cardinality -> categorical, else -> text
+    """
+    force_categorical = force_categorical or set()
+    force_numeric = force_numeric or set()
+
     numeric, categorical, datetime_cols, text, allmissing = [], [], [], [], []
     for col in df.columns:
         if col in id_cols:
@@ -138,14 +210,37 @@ def classify_columns(df: pd.DataFrame, id_cols: list[str]) -> dict:
         if s.isna().all():
             allmissing.append(col)
             continue
-        # Try datetime
+
+        # User override
+        if col in force_categorical:
+            categorical.append(col)
+            continue
+        if col in force_numeric:
+            numeric.append(col)
+            continue
+
+        # Try datetime (object cols)
         if s.dtype == "object":
             try_parsed = pd.to_datetime(s, errors="coerce")
             if try_parsed.notna().mean() >= 0.7:
                 datetime_cols.append(col)
                 df[col] = try_parsed
                 continue
+
         if pd.api.types.is_numeric_dtype(s):
+            n_unique = s.dropna().nunique()
+            # (3) binary numeric -> categorical
+            if n_unique <= 2:
+                categorical.append(col)
+                continue
+            # (4) low-cardinality integer codes -> categorical
+            if _looks_like_integer_codes(s, max_levels=10):
+                categorical.append(col)
+                continue
+            # (5) name pattern match (covers single-value-in-sample edge cases)
+            if _CATEGORICAL_NAME_PATTERN.search(col):
+                categorical.append(col)
+                continue
             numeric.append(col)
         elif pd.api.types.is_datetime64_any_dtype(s):
             datetime_cols.append(col)
@@ -1389,6 +1484,13 @@ def main():
                     help="연구 디자인 (예: 'RCT', 'Retrospective cohort', "
                          "'Case-control', 'Cross-sectional', 'Registry'). "
                          "미지정 또는 빈 값이면 '(unspecified)'로 처리.")
+    ap.add_argument("--force-categorical", default=None,
+                    help="comma-separated; force these variables to be treated as "
+                         "categorical even if dtype is numeric")
+    ap.add_argument("--force-numeric", default=None,
+                    help="comma-separated; force these variables to be treated as "
+                         "numeric/continuous even if heuristics would classify them "
+                         "as categorical (e.g., low-cardinality integer counts)")
     args = ap.parse_args()
 
     in_path = Path(args.input)
@@ -1446,9 +1548,11 @@ def main():
         sample_size = 100_000
         df_for_plots = df.sample(sample_size, random_state=42).reset_index(drop=True)
 
-    # Classify
-    cls = classify_columns(df.copy(), id_cols)
-    cls_plot = classify_columns(df_for_plots.copy(), id_cols)
+    # Classify (with optional user overrides)
+    force_cat = set(c.strip() for c in args.force_categorical.split(",")) if args.force_categorical else set()
+    force_num = set(c.strip() for c in args.force_numeric.split(",")) if args.force_numeric else set()
+    cls = classify_columns(df.copy(), id_cols, force_cat, force_num)
+    cls_plot = classify_columns(df_for_plots.copy(), id_cols, force_cat, force_num)
 
     # Overview
     overview = pd.DataFrame([

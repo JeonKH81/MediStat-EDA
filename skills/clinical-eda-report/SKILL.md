@@ -71,10 +71,28 @@ python3 scripts/run_eda.py \
   [--study-design "<RCT|Prospective cohort|Retrospective cohort|Case-control|Cross-sectional|Registry|Single-arm prospective|기타 자유텍스트>"] \
   [--sheet <시트명>] \
   [--grouping-var <열 이름>] \
-  [--id-cols <쉼표 구분, 예: patient_id,name,RRN>]
+  [--id-cols <쉼표 구분, 예: patient_id,name,RRN>] \
+  [--force-categorical <쉼표 구분, 분류 오류 보정용>] \
+  [--force-numeric <쉼표 구분, 분류 오류 보정용>]
 ```
 
 필요한 패키지(pandas, numpy, matplotlib, scipy)는 표준 설치되어 있다. 한글 폰트는 스크립트가 자동 fallback 처리한다.
+
+## 변수 타입 자동 분류 (v0.2.0+)
+
+`is_numeric_dtype()`만 보고 무조건 numeric으로 분류하면 0/1로 코딩된 binary 변수(HTN, DM, MACE 등)나 1-12로 코딩된 site 번호가 연속형으로 잡혀 분포 플롯·이상치·상관관계가 무의미해진다. 다음 순서의 휴리스틱을 적용한다:
+
+1. **All missing** → `allmissing` 그룹
+2. **Object dtype + 70% 이상 datetime 파싱 가능** → `datetime` (자동 변환)
+3. **Numeric dtype + nunique ≤ 2** → `categorical` (binary; HTN/DM/MACE 0/1 등)
+4. **Numeric dtype + 모든 값이 정수 + nunique ≤ 15** → `categorical` (NYHA 1-4, Killip 1-4, site 1-12 등)
+5. **Numeric dtype + 변수명이 의료 categorical 패턴 매칭** → `categorical` (안전망)
+   - 매칭 정규식 (대소문자 무관): `htn`, `hypertens`, `dm`, `diabet`, `dyslip`, `ckd`, `chf`, `hf`, `cad`, `ihd`, `mi`, `stemi`, `nstemi`, `stroke`, `tia`, `cva`, `af`, `afib`, `pad`, `pvd`, `copd`, `asthma`, `cancer`, `malign`, `hcv`, `hbv`, `hiv`, `tb`, `smok`, `male`, `female`, `sex`, `alive`, `dead`, `death`, `mortality`, `event`, `outcome`, `yes`, `no`, `yn`, `present`, `absent`, `site`, `center`, `centre`, `hospital`, `institution`, `clinic`, `nyha`, `killip`, `ccs`, `ecog`, `kps`, `asa`, `child`, `childpugh`, `grade`, `stage`, `class`, `severity`, `type`, `category`, `group`, `arm`, `treatment`, `cohort`
+6. **그 외 numeric** → `numeric` (연속형)
+7. **Object dtype + low cardinality** → `categorical` (자연어 라벨)
+8. **Object dtype + high cardinality** → `text`
+
+**사용자 강제 override**: `--force-categorical var1,var2` / `--force-numeric var3,var4` 로 휴리스틱을 무시하고 강제 분류 가능. 예: `lab_count`처럼 정수값이지만 진짜 count 데이터인 경우 `--force-numeric lab_count`.
 
 ### 3. 결과 확인
 
