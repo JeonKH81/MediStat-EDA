@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "medistat-eda",
+  "description": "MediStat-EDA — 임상연구 tabular 데이터의 EDA 리포트를 생성하는 단일 플러그인 마켓플레이스. 이 저장소(.) 자체가 플러그인이다.",
+  "version": "0.3.0",
+  "owner": {
+    "name": "Kihyun Jeon",
+    "email": "imcardio@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "medistat-eda",
+      "source": ".",
+      "description": "Generates a single self-contained Korean HTML EDA dashboard for clinical research tabular data (.xlsx/.csv), with missingness patterns, implausible-value detection, optional Table 1, correlation and VIF. Study-design agnostic and PHI-safe.",
+      "version": "0.3.0",
+      "author": { "name": "Kihyun Jeon", "email": "imcardio@gmail.com" },
+      "homepage": "https://github.com/JeonKH81/MediStat-EDA",
+      "repository": "https://github.com/JeonKH81/MediStat-EDA",
+      "license": "MIT",
+      "keywords": ["eda", "clinical-research", "table1", "missing-data", "data-quality", "html-report", "medical-statistics"]
+    }
+  ]
+}

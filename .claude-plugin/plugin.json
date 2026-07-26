@@ -1,0 +1,13 @@
+{
+  "name": "medistat-eda",
+  "version": "0.3.0",
+  "description": "Generates a single self-contained Korean HTML EDA dashboard for clinical research tabular data (.xlsx/.csv), with missingness patterns, implausible-value detection, optional Table 1, correlation and VIF. Study-design agnostic and PHI-safe.",
+  "author": {
+    "name": "Kihyun Jeon",
+    "email": "imcardio@gmail.com"
+  },
+  "homepage": "https://github.com/JeonKH81/MediStat-EDA",
+  "repository": "https://github.com/JeonKH81/MediStat-EDA",
+  "license": "MIT",
+  "keywords": ["eda", "clinical-research", "table1", "missing-data", "data-quality", "html-report", "medical-statistics"]
+}

@@ -39,26 +39,48 @@
 
 ## 🚀 설치 (Claude Code)
 
-### 옵션 A — git clone (권장, 업데이트 쉬움)
+### 옵션 A — 플러그인 설치 (권장)
+
+Claude Code 안에서 두 줄이면 끝납니다:
+
+```
+/plugin marketplace add JeonKH81/MediStat-EDA
+/plugin install medistat-eda@medistat-eda
+```
+
+터미널에서 하려면:
+
+```bash
+claude plugin marketplace add JeonKH81/MediStat-EDA
+claude plugin install medistat-eda@medistat-eda
+```
+
+이 방식으로 설치하면 skill 이름에 플러그인 접두어가 붙어 `/medistat-eda:clinical-eda-report`로 호출됩니다. 업데이트는 `/plugin update medistat-eda`.
+
+### 옵션 B — git clone
+
+플러그인을 쓰지 않고 개인 skill로 두고 싶을 때:
 
 ```bash
 mkdir -p ~/.claude/skills
-git clone https://github.com/JeonKH81/MediStat-EDA.git /tmp/medistat-eda
-cp -r /tmp/medistat-eda/skills/clinical-eda-report ~/.claude/skills/
-rm -rf /tmp/medistat-eda
+git clone https://github.com/JeonKH81/MediStat-EDA.git ~/.claude/skills/clinical-eda-report
 ```
 
-### 옵션 B — zip 다운로드
+> **폴더 이름을 반드시 `clinical-eda-report`로 지정하세요.** Claude Code는 폴더 이름을 skill 이름으로 씁니다. 폴더명을 생략해 `MediStat-EDA`로 clone되면 `/clinical-eda-report`로 호출되지 않습니다.
+
+업데이트는 `git -C ~/.claude/skills/clinical-eda-report pull`.
+
+### 옵션 C — zip 다운로드
 
 GitHub의 **Releases** 또는 **Code → Download ZIP**으로 받은 후:
 
 ```bash
 unzip MediStat-EDA-main.zip
 mkdir -p ~/.claude/skills
-cp -r MediStat-EDA-main/skills/clinical-eda-report ~/.claude/skills/
+mv MediStat-EDA-main ~/.claude/skills/clinical-eda-report
 ```
 
-설치 후 **Claude Code 재시작**이 필요합니다 (skill 목록은 세션 시작 시 로드됨).
+어느 방식이든 설치 후 **Claude Code 재시작**이 필요합니다 (skill 목록은 세션 시작 시 로드됨).
 
 ---
 
@@ -73,7 +95,8 @@ cp -r MediStat-EDA-main/skills/clinical-eda-report ~/.claude/skills/
 또는 명시적으로:
 
 ```
-/clinical-eda-report
+/clinical-eda-report          # 옵션 B·C(git clone / zip)로 설치한 경우
+/medistat-eda:clinical-eda-report   # 옵션 A(플러그인)로 설치한 경우
 ```
 
 자동 트리거되는 표현 예시:
@@ -90,7 +113,7 @@ cp -r MediStat-EDA-main/skills/clinical-eda-report ~/.claude/skills/
 `scripts/run_eda.py`를 단독으로도 실행 가능합니다:
 
 ```bash
-python3 skills/clinical-eda-report/scripts/run_eda.py \
+python3 scripts/run_eda.py \
   --input /path/to/data.xlsx \
   --output /path/to/report.html \
   --study-design "RCT" \
@@ -113,10 +136,10 @@ python3 skills/clinical-eda-report/scripts/run_eda.py \
 ## 📋 요구사항
 
 - Python 3.9+
-- `pandas`, `numpy`, `matplotlib`, `scipy`
+- `pandas`, `numpy`, `matplotlib`, `scipy`, `openpyxl` (`.xlsx` 입력에 필요)
 
 ```bash
-pip install pandas numpy matplotlib scipy
+pip install pandas numpy matplotlib scipy openpyxl
 ```
 
 한글 폰트(Pretendard 9 weights, SIL OFL 1.1)는 `assets/fonts/`에 번들로 포함되어 시스템 폰트 설치가 불필요합니다.
@@ -150,4 +173,4 @@ pip install pandas numpy matplotlib scipy
 ## ⚖️ License
 
 - **Skill 코드**: MIT License (see [LICENSE](LICENSE))
-- **번들 폰트 (Pretendard)**: [SIL Open Font License 1.1](skills/clinical-eda-report/assets/fonts/LICENSE_PRETENDARD.md) — Copyright (c) 2021 Kil Hyung-jin
+- **번들 폰트 (Pretendard)**: [SIL Open Font License 1.1](assets/fonts/LICENSE_PRETENDARD.md) — Copyright (c) 2021 Kil Hyung-jin
